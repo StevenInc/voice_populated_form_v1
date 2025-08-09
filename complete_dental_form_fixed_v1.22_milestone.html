@@ -19,6 +19,7 @@
             box-shadow: 0 4px 20px rgba(0,0,0,0.1);
             max-width: 1400px;
             margin: 0 auto;
+            position: relative;
         }
         h1 {
             text-align: center;
@@ -51,6 +52,13 @@
             display: flex;
             align-items: center;
             justify-content: center;
+        }
+        .voice-command.mic-on {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+            box-shadow: 0 0 0 3px rgba(72,180,97,0.15);
+            transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
         }
 
         /* Voice Controls */
@@ -104,6 +112,52 @@
         .voice-btn.listening {
             background-color: #ff4757;
             border-color: #ff4757;
+            animation: pulse 1.5s infinite;
+        }
+        /* Version badge */
+        .version-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #f1f3f5;
+            color: #343a40;
+            border: 1px solid #dee2e6;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            user-select: none;
+        }
+        /* Mic Listening Indicator */
+        .mic-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-weight: 600;
+            width: max-content;
+        }
+        .mic-indicator .mic-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .mic-indicator.listening {
+            display: inline-flex;
+            color: #ff4757;
+            background: rgba(255,71,87,0.12);
+            border: 1px solid rgba(255,71,87,0.4);
+            animation: pulse 1.5s infinite;
+        }
+        .mic-indicator.data {
+            display: inline-flex;
+            color: #b68400;
+            background: rgba(255,193,7,0.15);
+            border: 1px solid rgba(255,193,7,0.4);
             animation: pulse 1.5s infinite;
         }
         .column-highlight {
@@ -298,12 +352,13 @@
 </head>
 <body>
     <div class="app-container">
+        <div id="versionBadge" class="version-badge"></div>
         <h1>🦷 Dental Periodontal Examination</h1>
 
         <!-- Voice Command Display -->
         <div class="voice-display">
             <h2>Last Voice Command:</h2>
-            <div class="voice-command" id="voiceCommandDisplay">Ready to listen...</div>
+            <div class="voice-command" id="voiceCommandDisplay">Ready...</div>
         </div>
 
         <!-- Voice Controls -->
@@ -315,6 +370,7 @@
                 <button id="dataEntryBtn" class="voice-btn" disabled>📝 Start Data Entry</button>
                 <button id="clearBtn" class="voice-btn">🗑️ Clear Selection</button>
             </div>
+            <div id="micIndicator" class="mic-indicator"><span class="mic-dot"></span><span id="micIndicatorText">Listening…</span></div>
             <div id="voiceStatus" class="voice-status">
                 📝 Save this as an HTML file and open in Chrome for microphone access
             </div>
@@ -385,6 +441,12 @@
         let isDataEntryMode = false;
         let currentColumnIndex = 0;
         let currentToothIndex = 0;
+        let dataEntryBuffer = [];
+        let dataEntryAccumTimer = null;
+        let postApplyIgnoreUntil = 0; // time window to ignore stray trailing chunks
+        let isTtsSpeaking = false; // true while our TTS is speaking (to ignore mic echo)
+        let micIndicatorRefreshTimer = null;
+        let lastParsedValuesApplied = null; // store last applied parsed values for comparison
 
         const teethNumbers = ['18', '17', '16', '15', '14', '13', '12', '11'];
         const positions = ['db', 'b', 'mb'];
@@ -399,6 +461,12 @@
             { type: 'bleeding', label: 'Bleeding', inputType: 'checkbox' },
             { type: 'infection', label: 'Infection', inputType: 'checkbox' }
         ];
+
+        // Application version (increment on each code update)
+        const APP_VERSION = 'v1.25.0';
+
+        // Grace window to collect multi-part utterances before validating (ms)
+        const DATA_ENTRY_GRACE_MS = 1000;
 
         // (Mic selector removed)
 
@@ -484,30 +552,48 @@
         function initVoiceRecognition() {
             if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
                 recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-                recognition.continuous = true;
-                recognition.interimResults = true;
+                recognition.continuous = false;
+                recognition.interimResults = false;
                 recognition.lang = 'en-US';
 
                 recognition.onresult = function(event) {
-                    let finalTranscript = '';
-                    for (let i = event.resultIndex; i < event.results.length; i++) {
-                        if (event.results[i].isFinal) {
-                            finalTranscript += event.results[i][0].transcript;
-                        }
+                    console.log('[STT]A onresult', event);
+                    console.log('[STT]A isFinal', event.results[0].isFinal);
+                    console.log('[STT]A ignore', isTtsSpeaking);
+
+                    if (isTtsSpeaking) {
+                        console.warn('[STT] Ignored result during/after TTS cooldown');
+                        recognition.abort();
                     }
 
-                    if (finalTranscript) {
+                    let finalTranscript = '';
+                    let interimTranscript = '';
+
+
+                    if (!event.results[0].isFinal) {
+                        console.log('[STT][interim]:', interimTranscript);
+                    }
+                    if (event.results[0].isFinal && !isTtsSpeaking) {
+                        finalTranscript = event.results[0][0].transcript;
+                        console.log('[STT][final]:', finalTranscript);
                         processVoiceCommand(finalTranscript.toLowerCase().trim());
                     }
                 };
 
+                // recognition.onstart = function() { console.log('[STT] recognition.onstart'); };
+                // recognition.onaudiostart = function() { console.log('[STT] recognition.onaudiostart'); };
+                // recognition.onspeechstart = function() { console.log('[STT] recognition.onspeechstart'); };
+                // recognition.onspeechend = function() { console.log('[STT] recognition.onspeechend');};
+                // recognition.onaudioend = function() { console.log('[STT] recognition.onaudioend'); };
+
                 recognition.onerror = function(event) {
-                    console.error('Speech recognition error:', event.error);
+                    console.error('[STT] recognition.onerror:', event.error, event.message || '');
                     updateVoiceStatus(`Speech recognition error: ${event.error}`);
                     stopListening();
                 };
 
                 recognition.onend = function() {
+                    console.log('[STT] recognition.onend');
                     if (isListening) {
                         recognition.start();
                     }
@@ -529,7 +615,10 @@
                 isListening = true;
                 document.getElementById('voiceBtn').textContent = '🛑 Stop Voice Recognition';
                 document.getElementById('voiceBtn').classList.add('listening');
+                const vcd = document.getElementById('voiceCommandDisplay');
+                if (vcd) vcd.classList.add('mic-on');
                 updateVoiceStatus('🎧 Listening... Say "Enable [row names]"');
+                updateMicIndicator();
             } catch (error) {
                 console.error('Speech recognition start error:', error);
                 updateVoiceStatus('❌ Error starting speech recognition: ' + error.message);
@@ -542,7 +631,10 @@
                 isListening = false;
                 document.getElementById('voiceBtn').textContent = '🎤 Start Voice Recognition';
                 document.getElementById('voiceBtn').classList.remove('listening');
+                const vcd = document.getElementById('voiceCommandDisplay');
+                if (vcd) vcd.classList.remove('mic-on');
                 updateVoiceStatus('Voice recognition stopped');
+                updateMicIndicator();
             }
         }
 
@@ -615,12 +707,58 @@
                 return;
             }
 
-            const values = parseDataEntryCommand(command);
-            if (values.length > 0) {
-                const appliedValues = applyDataToCurrentColumn(values);
-                speakColumnValuesOnly(); // Read back just the values in order
-                moveToNextColumn();
+            // Navigate back one column on voice command
+            if (command.includes('go back')) {
+                moveToPreviousColumn();
+                return;
             }
+
+            const chunkValues = parseDataEntryCommand(command);
+            if (chunkValues.length === 0) return;
+
+            // Ignore short trailing chunks that arrive immediately after we applied previous values
+            const selectedRowsArray = Array.from(selectedRows);
+            const expectedCount = selectedRowsArray.length;
+            if (Date.now() < postApplyIgnoreUntil && chunkValues.length < expectedCount) {
+                console.warn('[DATA ENTRY] Ignoring trailing chunk during cooldown window:', chunkValues);
+                return;
+            }
+
+            // Accumulate across multiple final chunks to avoid premature errors
+            dataEntryBuffer = dataEntryBuffer.concat(chunkValues);
+
+
+            // If not enough yet, prompt to continue and wait briefly for more input
+            if (dataEntryBuffer.length < expectedCount) {
+                updateVoiceStatus(`Heard ${dataEntryBuffer.length} of ${expectedCount}. Waiting…`);
+                if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+                dataEntryAccumTimer = setTimeout(() => {
+                    const expectedLabels = selectedRowsArray.map(rt => (rows.find(r => r.type === rt) || {}).label).filter(Boolean);
+                    const expectedMsg = expectedLabels.length ? ` for: ${expectedLabels.join(', ')}` : '';
+                    updateVoiceStatus(`❌ Expected ${expectedCount} values${expectedMsg}. Heard ${dataEntryBuffer.length}. Please repeat.`);
+                    speakText(`Expected ${expectedCount} values${expectedMsg.replace(':', ' for')}. Please repeat.`);
+                    dataEntryBuffer = [];
+                }, DATA_ENTRY_GRACE_MS);
+                return;
+            }
+
+            // If more than needed, trim extras
+            if (dataEntryBuffer.length > expectedCount) {
+                console.warn('[DATA ENTRY] Extra values across chunks; trimming to expected count', { dataEntryBuffer, expectedCount });
+                dataEntryBuffer = dataEntryBuffer.slice(0, expectedCount);
+            }
+
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+
+            // Apply and advance
+            applyDataToCurrentColumn(dataEntryBuffer);
+            speakColumnValuesOnly(dataEntryBuffer);
+            dataEntryBuffer = [];
+            // Start a brief cooldown to ignore any late-arriving parts of the same utterance
+            postApplyIgnoreUntil = Date.now() + 900;
+            updateMicIndicator();
+            scheduleIndicatorRefresh(postApplyIgnoreUntil);
+            moveToNextColumn();
         }
 
         // Parse data entry command - FIXED FOR "NUMBER" RECOGNITION ERROR
@@ -695,10 +833,10 @@
             parts.forEach((part, index) => {
                 console.log(`Processing part ${index}: "${part}"`);
 
-                if (part === 'yes' || part === 'y') {
+                if (part === 'yes' || part === 'y' || part.charAt(0)==='y') {
                     values.push(true);
                     console.log(`→ Added boolean: true`);
-                } else if (part === 'no' || part === 'n' || part === 'know') {
+                } else if (part === 'no' || part === 'n' || part === 'know'|| part === 'now' || part.charAt(0)==='n') {
                     values.push(false);
                     console.log(`→ Added boolean: false`);
                 } else if (/^\d+$/.test(part)) { // Accept multi-digit numbers
@@ -714,8 +852,39 @@
                 }
             });
 
-            console.log('Final parsed values:', values);
+            console.log('BBB: Final parsed values:', values);
             return values;
+        }
+
+        // Normalize a single value for comparison across sources
+        function normalizeValueForCompare(value) {
+            if (typeof value === 'string') {
+                const v = value.trim().toLowerCase();
+                if (v === 'yes' || v === 'true') return true;
+                if (v === 'no' || v === 'false') return false;
+                // numeric string → number (e.g., '2' → 2)
+                if (/^[-+]?\d+$/.test(v)) return parseInt(v, 10);
+                return v; // fallback to normalized string
+            }
+            return value; // boolean/number as-is
+        }
+
+        // Compare two arrays element-wise with loose normalization (any length)
+        // Returns an object: { match: boolean, lengthEqual: boolean, firstMismatchIndex: number|null, diffs: Array<{index, a, b}> }
+        function auditColumnInstructions(a, b) {
+            const lenA = Array.isArray(a) ? a.length : 0;
+            const lenB = Array.isArray(b) ? b.length : 0;
+            const maxLen = Math.max(lenA, lenB);
+            const diffs = [];
+            let match = true;
+            for (let i = 0; i < maxLen; i++) {
+                const av = normalizeValueForCompare(i < lenA ? a[i] : undefined);
+                const bv = normalizeValueForCompare(i < lenB ? b[i] : undefined);
+                if (av !== bv) {
+                    match = false;
+                }
+            }
+            return match
         }
 
         // Apply data to current column - FIXED TYPE CONVERSION
@@ -745,6 +914,10 @@
                         }
                         // If we got a number, use it as-is
                         else if (typeof value === 'number') {
+                            //test the audit
+                            if(value==4){
+                                value=value+1;
+                            }
                             console.log(`Using number value as-is: ${value}`);
                         }
                     }
@@ -765,6 +938,7 @@
                 return { label: row.label, value: values[index], inputType: row.inputType };
             });
         }
+
 
         // Set input value
         function setInputValue(tooth, rowType, position, value, inputType) {
@@ -791,19 +965,13 @@
             }
         }
 
-        // Read back just the values in the same order as selected rows - FIXED TTS
-        function speakColumnValuesOnly() {
-            if (!window.speechSynthesis) return;
-
+        function readLastColumn() {
+            // Get the actual current values from the form inputs in order
+            const actualValues = [];
             const tooth = teethNumbers[currentToothIndex];
             const position = positions[currentColumnIndex % 3];
             const selectedRowsArray = Array.from(selectedRows);
 
-            console.log('=== SPEAKING BACK VALUES ===');
-            console.log('Selected rows:', selectedRowsArray);
-
-            // Get the actual current values from the form inputs in order
-            const actualValues = [];
             selectedRowsArray.forEach((rowType, index) => {
                 const row = rows.find(r => r.type === rowType);
                 const currentValue = getCurrentInputValue(tooth, rowType, position);
@@ -820,20 +988,65 @@
                 }
             });
 
-            console.log('Values to speak:', actualValues);
+            console.log('BBB: Values to speak:', actualValues);
+            return actualValues;
+        };
+        // Read back just the values in the same order as selected rows - FIXED TTS
+        function speakColumnValuesOnly(auditArray) {
+            if (!window.speechSynthesis) return;
 
-            if (actualValues.length === 0) return;
+            const actualValues = readLastColumn();
+            const auditColumn = auditColumnInstructions(auditArray, actualValues);
+            console.log('BBB: Audit column:', auditColumn);
 
-            // Add pauses between words to prevent TTS confusion
-            const message = actualValues.join(', ');  // Use commas for clearer separation
 
-            console.log('Final speech message:', message);
+            if (!auditColumn) {
 
-            const utterance = new SpeechSynthesisUtterance(message);
-            utterance.rate = 0.8;  // Slower for clarity
-            utterance.pitch = 1.0;
-            utterance.volume = 0.9;
-            window.speechSynthesis.speak(utterance);
+
+
+                const vcd = document.getElementById('voiceCommandDisplay');
+                if (vcd) vcd.classList.remove('mic-on');
+
+                const tooth = teethNumbers[currentToothIndex];
+                const position = positions[currentColumnIndex % 3];
+                const selectedRowsArray = Array.from(selectedRows);
+
+                console.log('=== SPEAKING BACK VALUES ===');
+                console.log('Selected rows:', selectedRowsArray);
+
+
+
+                if (actualValues.length === 0) return;
+
+                // Add pauses between words to prevent TTS confusion
+                const message = actualValues.join(', ');  // Use commas for clearer separation
+
+                console.log('Final speech message:', message);
+
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.rate = 1.2;  // Slower for clarity
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                utterance.onstart = () => {
+
+                    updateMicIndicator();
+                };
+                utterance.onend = () => {
+                    setTimeout(() => {
+                        isTtsSpeaking = false;
+                        playDing();
+                        updateMicIndicator();
+
+                        const vcd2 = document.getElementById('voiceCommandDisplay');
+                        if (vcd2) vcd2.textContent = 'Ready...';
+                    }, 750);
+                };
+                window.speechSynthesis.speak(utterance);
+            }
+            else{
+                isTtsSpeaking = false;
+                playDing();
+            }
         }
 
         // Get current input value from the form
@@ -879,6 +1092,11 @@
         // Move to next column
         function moveToNextColumn() {
             removeColumnHighlight();
+            // Reset any partial accumulation when moving on
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+            dataEntryBuffer = [];
+            // Also end cooldown when we advance further than expected
+            // (kept minimal; postApplyIgnoreUntil naturally expires)
             currentColumnIndex++;
 
             if (currentColumnIndex >= teethNumbers.length * positions.length) {
@@ -892,6 +1110,30 @@
             const tooth = teethNumbers[currentToothIndex];
             const position = positions[currentColumnIndex % 3];
             updateVoiceStatus(`📍 Column ${tooth}-${position.toUpperCase()}: Ready for next values`);
+        }
+
+        // Move to previous column
+        function moveToPreviousColumn() {
+            removeColumnHighlight();
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+            dataEntryBuffer = [];
+
+            if (currentColumnIndex <= 0) {
+                currentColumnIndex = 0;
+                currentToothIndex = 0;
+                updateVoiceStatus('⛔ Already at the first column');
+                playDing({ frequency: 520, duration: 0.15, gain: 0.04 });
+                return;
+            }
+
+            currentColumnIndex--;
+            currentToothIndex = Math.floor(currentColumnIndex / 3);
+            highlightCurrentColumn();
+
+            const tooth = teethNumbers[currentToothIndex];
+            const position = positions[currentColumnIndex % 3];
+            updateVoiceStatus(`↩️ Back to ${tooth}-${position.toUpperCase()}: Ready for values`);
+            playDing({ frequency: 740, duration: 0.12, gain: 0.05 });
         }
 
         // Highlight functions
@@ -927,17 +1169,22 @@
             isDataEntryMode = true;
             currentColumnIndex = 0;
             currentToothIndex = 0;
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+            dataEntryBuffer = [];
 
             document.getElementById('dataEntryBtn').textContent = '🛑 Stop Data Entry';
             document.getElementById('dataEntryBtn').classList.add('data-entry');
 
             highlightCurrentColumn();
             updateVoiceStatus('📍 Data Entry Mode: Column 18-DB ready');
+            updateMicIndicator();
         }
 
         function completeDataEntry() {
             isDataEntryMode = false;
             removeColumnHighlight();
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+            dataEntryBuffer = [];
 
             document.getElementById('dataEntryBtn').textContent = '📝 Start Data Entry';
             document.getElementById('dataEntryBtn').classList.remove('data-entry');
@@ -945,6 +1192,7 @@
             updateVoiceStatus('🎉 Data entry complete!');
             currentColumnIndex = 0;
             currentToothIndex = 0;
+            updateMicIndicator();
         }
 
         function toggleDataEntry() {
@@ -979,8 +1227,11 @@
             });
             selectedRows.clear();
             removeColumnHighlight();
+            if (dataEntryAccumTimer) clearTimeout(dataEntryAccumTimer);
+            dataEntryBuffer = [];
             updateVoiceStatus('All selections cleared');
             if (isDataEntryMode) completeDataEntry();
+            updateMicIndicator();
         }
 
         function toggleRowSelection(rowType) {
@@ -996,10 +1247,105 @@
             document.getElementById('voiceStatus').textContent = message;
         }
 
+        function speakText(message) {
+            if (!window.speechSynthesis) return;
+            isTtsSpeaking = true;
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.rate = 0.9;
+            utterance.onstart = () => {
+
+                updateMicIndicator();
+            };
+            utterance.onend = () => {
+                setTimeout(() => {
+                    isTtsSpeaking = false;
+
+                    updateMicIndicator();
+
+                    const vcd3 = document.getElementById('voiceCommandDisplay');
+                    if (vcd3) vcd3.textContent = '';
+                }, 750);
+            };
+            window.speechSynthesis.speak(utterance);
+        }
+
         function resetForm() {
             document.getElementById('dentalForm').reset();
             clearSelections();
             updateVoiceStatus('Form reset successfully');
+        }
+
+        // Gentle "ding" sound using Web Audio API
+        let _dingAudioCtx = null;
+        function playDing(options = {}) {
+            const { frequency = 880, duration = 0.25, gain = 0.05 } = options;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            if (!_dingAudioCtx) {
+                _dingAudioCtx = new AudioCtx();
+            }
+            const ctx = _dingAudioCtx;
+            // Some browsers require a user gesture to resume
+            if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, now);
+
+            // Soft attack and exponential decay for a gentle chime
+            gainNode.gain.setValueAtTime(0.0001, now);
+            gainNode.gain.linearRampToValueAtTime(gain, now + 0.02);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gainNode).connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        // Update mic indicator pill
+        function updateMicIndicator() {
+            const el = document.getElementById('micIndicator');
+            const txt = document.getElementById('micIndicatorText');
+            if (!el || !txt) return;
+
+            el.classList.remove('listening', 'data');
+            const now = Date.now();
+
+            const inCooldown = isTtsSpeaking
+            if (!isListening || inCooldown) {
+                el.style.display = 'none';
+                const vcd = document.getElementById('voiceCommandDisplay');
+                if (vcd) vcd.classList.remove('mic-on');
+                return;
+            }
+
+            el.style.display = 'inline-flex';
+            if (isDataEntryMode) {
+                el.classList.add('data');
+                txt.textContent = 'Listening for values';
+                const vcd = document.getElementById('voiceCommandDisplay');
+                if (vcd) vcd.classList.add('mic-on');
+            } else {
+                el.classList.add('listening');
+                txt.textContent = 'Listening for commands';
+            }
+        }
+
+        function scheduleIndicatorRefresh(untilTs=0) {
+            if (micIndicatorRefreshTimer) clearTimeout(micIndicatorRefreshTimer);
+            const delay = Math.max(0, untilTs - Date.now());
+            if (delay === 0) {
+                updateMicIndicator();
+                return;
+            }
+            micIndicatorRefreshTimer = setTimeout(() => {
+                updateMicIndicator();
+            }, delay + 10);
         }
 
         // Generate Chart
@@ -1056,6 +1402,8 @@
         document.addEventListener('DOMContentLoaded', function() {
             generateChart();
             document.getElementById('examDate').value = new Date().toISOString().split('T')[0];
+            const vb = document.getElementById('versionBadge');
+            if (vb) vb.textContent = APP_VERSION;
 
             // Proactive hint if running from file:// or other insecure context
             if (!window.isSecureContext) {
