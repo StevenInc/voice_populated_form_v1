@@ -1,0 +1,12 @@
+# OS / Editor
+.DS_Store
+*.log
+node_modules/
+
+# Python http.server artifacts
+*.pyc
+__pycache__/
+
+# Generated files
+/dist/
+/build/

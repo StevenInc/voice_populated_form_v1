@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dental Periodontal Examination Form</title>
+    <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AApMB2gS0pJwAAAAASUVORK5CYII=">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+            margin: 0;
+        }
+        .app-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 40px;
+            font-size: 2.5em;
+        }
+        .voice-display {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+        }
+        .voice-display h2 {
+            margin: 0 0 10px 0;
+            color: #495057;
+            font-size: 1.2em;
+        }
+        .voice-command {
+            font-family: 'Courier New', monospace;
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            font-size: 1.1em;
+            color: #007bff;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Voice Controls */
+        .voice-controls {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .voice-controls h3 {
+            margin-top: 0;
+            color: white;
+        }
+        .button-group {
+            margin-bottom: 15px;
+        }
+        .voice-btn {
+            background-color: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-right: 15px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .voice-btn:hover {
+            background-color: rgba(255,255,255,0.3);
+            border-color: rgba(255,255,255,0.5);
+            transform: translateY(-2px);
+        }
+        .voice-btn:disabled {
+            background-color: rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.5);
+            cursor: not-allowed;
+            border-color: rgba(255,255,255,0.2);
+        }
+        .voice-btn.enabled {
+            background-color: rgba(0,184,148,0.8);
+            border-color: rgba(0,184,148,0.8);
+        }
+        .voice-btn.data-entry {
+            background-color: rgba(255,193,7,0.8);
+            border-color: rgba(255,193,7,0.8);
+        }
+        .voice-btn.listening {
+            background-color: #ff4757;
+            border-color: #ff4757;
+            animation: pulse 1.5s infinite;
+        }
+        .column-highlight {
+            background-color: #ffc107 !important;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(255,193,7,0.6);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .voice-status {
+            margin-top: 10px;
+            font-style: italic;
+            color: rgba(255,255,255,0.9);
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        /* Patient Info */
+        .patient-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+            padding: 25px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            border-radius: 10px;
+            color: white;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .form-group label {
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: white;
+        }
+        .form-group input {
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.9);
+            transition: all 0.3s ease;
+        }
+        .form-group input:focus {
+            outline: none;
+            background: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        /* Dental Chart */
+        .chart-container {
+            overflow-x: auto;
+            margin-bottom: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        }
+        .dental-chart {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 12px;
+            background: white;
+        }
+        .dental-chart th, .dental-chart td {
+            border: 1px solid #e1e8ed;
+            padding: 8px 4px;
+            text-align: center;
+            min-width: 45px;
+            height: 35px;
+        }
+        .dental-chart th {
+            background: linear-gradient(135deg, #636e72 0%, #2d3436 100%);
+            color: white;
+            font-weight: 600;
+            font-size: 11px;
+        }
+        .row-label {
+            background: linear-gradient(135deg, #ddd 0%, #bbb 100%);
+            font-weight: bold;
+            text-align: right;
+            padding-right: 12px;
+            width: 120px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #2d3436;
+        }
+        .row-label:hover {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            transform: translateX(3px);
+        }
+
+        /* Row Styling */
+        .mobility-row, .plaque-row, .calculus-row, .pocket-row,
+        .recession-row, .bleeding-row, .infection-row, .keratinized-tissue-row {
+            transition: all 0.3s ease;
+            color: #888;
+        }
+        .row-selected {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white !important;
+            transform: scale(1.02);
+        }
+        .row-selected .row-label {
+            background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+            color: white;
+        }
+        .row-selected input {
+            background: rgba(255,255,255,0.9);
+        }
+
+        /* Form Inputs */
+        input[type="number"] {
+            width: 35px;
+            text-align: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 4px;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+        input[type="number"]:focus {
+            border-color: #74b9ff;
+            outline: none;
+            background: #f8f9ff;
+        }
+        input[type="checkbox"] {
+            transform: scale(1.2);
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* Submit Section */
+        .submit-section {
+            margin-top: 40px;
+            text-align: center;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .submit-btn, .reset-btn {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .submit-btn {
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+        }
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,184,148,0.4);
+        }
+        .reset-btn {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            color: white;
+        }
+        .reset-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(108,92,231,0.4);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .patient-info {
+                grid-template-columns: 1fr;
+            }
+            .chart-container {
+                overflow-x: scroll;
+            }
+            .submit-section {
+                flex-direction: column;
+                align-items: center;
+            }
+            .submit-btn, .reset-btn {
+                width: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <h1>🦷 Dental Periodontal Examination</h1>
+
+        <!-- Voice Command Display -->
+        <div class="voice-display">
+            <h2>Last Voice Command:</h2>
+            <div class="voice-command" id="voiceCommandDisplay">Ready to listen...</div>
+        </div>
+
+        <!-- Voice Controls -->
+        <div class="voice-controls">
+            <h3>🎤 Voice Controls</h3>
+            <div class="button-group">
+                <button id="enableMicBtn" class="voice-btn">🔓 Enable Microphone</button>
+                <button id="voiceBtn" class="voice-btn" disabled>🎤 Start Voice Recognition</button>
+                <button id="dataEntryBtn" class="voice-btn" disabled>📝 Start Data Entry</button>
+                <button id="clearBtn" class="voice-btn">🗑️ Clear Selection</button>
+            </div>
+            <div id="voiceStatus" class="voice-status">
+                📝 Save this as an HTML file and open in Chrome for microphone access
+            </div>
+            <div class="voice-status">
+                <strong>Step 1:</strong> "Enable plaque, pocket, bleeding" | <strong>Step 2:</strong> "No, 2, Yes" | <strong>Ask:</strong> "What tooth am I on?"
+            </div>
+            <div class="voice-status">
+                Available: Yes, No, 0-9 | For numbers: "No" = 0, "Yes" = 1
+            </div>
+        </div>
+
+        <!-- Patient Information -->
+        <form id="dentalForm">
+            <div class="patient-info">
+                <div class="form-group">
+                    <label for="patientName">👤 Patient Name:</label>
+                    <input type="text" id="patientName" name="patientName" required>
+                </div>
+                <div class="form-group">
+                    <label for="examDate">📅 Examination Date:</label>
+                    <input type="date" id="examDate" name="examDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="doctorName">👨‍⚕️ Doctor/Hygienist:</label>
+                    <input type="text" id="doctorName" name="doctorName">
+                </div>
+                <div class="form-group">
+                    <label for="patientId">🔢 Patient ID:</label>
+                    <input type="text" id="patientId" name="patientId">
+                </div>
+            </div>
+
+            <!-- Dental Chart -->
+            <div class="chart-container">
+                <table class="dental-chart">
+                    <thead>
+                        <tr>
+                            <th class="row-label"></th>
+                            <th colspan="3">18</th><th colspan="3">17</th><th colspan="3">16</th><th colspan="3">15</th>
+                            <th colspan="3">14</th><th colspan="3">13</th><th colspan="3">12</th><th colspan="3">11</th>
+                        </tr>
+                        <tr>
+                            <th class="row-label"></th>
+                            <th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th>
+                            <th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th><th>DB</th><th>B</th><th>MB</th>
+                        </tr>
+                    </thead>
+                    <tbody id="chartBody">
+                        <!-- Rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Submit Section -->
+            <div class="submit-section">
+                <button type="button" class="reset-btn" onclick="resetForm()">🔄 Reset Form</button>
+                <button type="submit" class="submit-btn">💾 Save Examination</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Application State
+        let isListening = false;
+        let recognition = null;
+        let microphoneEnabled = false;
+        let selectedRows = new Set();
+        let isDataEntryMode = false;
+        let currentColumnIndex = 0;
+        let currentToothIndex = 0;
+
+        const teethNumbers = ['18', '17', '16', '15', '14', '13', '12', '11'];
+        const positions = ['db', 'b', 'mb'];
+
+        const rows = [
+            { type: 'mobility', label: 'Mobility', inputType: 'checkbox' },
+            { type: 'plaque', label: 'Plaque', inputType: 'checkbox' },
+            { type: 'calculus', label: 'Calculus', inputType: 'checkbox' },
+            { type: 'pocket', label: 'Pocket', inputType: 'number' },
+            { type: 'recession', label: 'Recession', inputType: 'number' },
+            { type: 'keratinized-tissue', label: 'Kera. Tissue', inputType: 'checkbox' },
+            { type: 'bleeding', label: 'Bleeding', inputType: 'checkbox' },
+            { type: 'infection', label: 'Infection', inputType: 'checkbox' }
+        ];
+
+        // (Mic selector removed)
+
+        // Enable Microphone Function (with secure-context and friendly error handling)
+        function enableMic() {
+            console.log('enableMic() called');
+
+            // Chrome blocks mic on insecure contexts (e.g., file://). Allow on HTTPS or localhost.
+            if (!window.isSecureContext) {
+                updateVoiceStatus('❌ Microphone requires a secure context. Serve this file via http://localhost or HTTPS. I can launch a local server for you.');
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                updateVoiceStatus('❌ Microphone APIs are unavailable. Please use the latest Google Chrome.');
+                return;
+            }
+
+            updateVoiceStatus('🔐 Requesting microphone access...');
+
+            // If a permission prompt is pending, provide a helpful nudge
+            const permissionNudgeTimer = setTimeout(() => {
+                updateVoiceStatus('⏳ Waiting for microphone permission. If you do not see a prompt, click the lock icon in the address bar → Site settings → Allow Microphone, then try again.');
+            }, 4000);
+
+            navigator.mediaDevices.getUserMedia({ audio: true })
+                .then(stream => {
+                    console.log('Microphone access granted');
+                    microphoneEnabled = true;
+                    clearTimeout(permissionNudgeTimer);
+
+                    // Stop the stream since we only needed it for permission
+                    stream.getTracks().forEach(track => track.stop());
+
+                    // Update UI
+                    const enableBtn = document.getElementById('enableMicBtn');
+                    const voiceBtn = document.getElementById('voiceBtn');
+                    const dataEntryBtn = document.getElementById('dataEntryBtn');
+
+                    enableBtn.textContent = '✅ Microphone Enabled';
+                    enableBtn.classList.add('enabled');
+                    enableBtn.disabled = true;
+
+                    voiceBtn.disabled = false;
+                    dataEntryBtn.disabled = false;
+
+                    updateVoiceStatus('✅ Microphone enabled! Now you can start voice recognition.');
+                    initVoiceRecognition();
+                })
+                .catch(error => {
+                    console.error('Microphone access error:', error);
+                    microphoneEnabled = false;
+                    clearTimeout(permissionNudgeTimer);
+                    let message = '❌ Microphone error.';
+                    const errorName = error && error.name ? error.name : '';
+                    switch (errorName) {
+                        case 'NotAllowedError':
+                        case 'PermissionDeniedError':
+                            message = '❌ Microphone permission denied. Click the camera/microphone icon in Chrome’s address bar and allow microphone for this site.';
+                            break;
+                        case 'NotFoundError':
+                        case 'DevicesNotFoundError':
+                            message = '❌ No microphone found. Ensure a mic is available and enabled: macOS System Settings → Privacy & Security → Microphone (allow Chrome) and Sound → Input (select a working device).';
+                            break;
+                        case 'NotReadableError':
+                        case 'TrackStartError':
+                            message = '❌ Microphone is in use by another application. Close other apps using the mic and try again.';
+                            break;
+                        case 'OverconstrainedError':
+                            message = '❌ Microphone constraints cannot be satisfied by available devices.';
+                            break;
+                        case 'TypeError':
+                            message = '❌ Invalid getUserMedia constraints.';
+                            break;
+                        default:
+                            message = `❌ Microphone error: ${error && (error.message || errorName) ? (error.message || errorName) : 'Unknown error'}`;
+                    }
+                    updateVoiceStatus(message);
+                });
+        }
+
+        // Initialize Speech Recognition
+        function initVoiceRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        }
+                    }
+
+                    if (finalTranscript) {
+                        processVoiceCommand(finalTranscript.toLowerCase().trim());
+                    }
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    updateVoiceStatus(`Speech recognition error: ${event.error}`);
+                    stopListening();
+                };
+
+                recognition.onend = function() {
+                    if (isListening) {
+                        recognition.start();
+                    }
+                };
+            } else {
+                updateVoiceStatus('Speech recognition not supported in this browser');
+            }
+        }
+
+        // Voice Recognition Functions
+        function startListening() {
+            if (!microphoneEnabled) {
+                updateVoiceStatus('❌ Please enable microphone first!');
+                return;
+            }
+
+            try {
+                recognition.start();
+                isListening = true;
+                document.getElementById('voiceBtn').textContent = '🛑 Stop Voice Recognition';
+                document.getElementById('voiceBtn').classList.add('listening');
+                updateVoiceStatus('🎧 Listening... Say "Enable [row names]"');
+            } catch (error) {
+                console.error('Speech recognition start error:', error);
+                updateVoiceStatus('❌ Error starting speech recognition: ' + error.message);
+            }
+        }
+
+        function stopListening() {
+            if (recognition && isListening) {
+                recognition.stop();
+                isListening = false;
+                document.getElementById('voiceBtn').textContent = '🎤 Start Voice Recognition';
+                document.getElementById('voiceBtn').classList.remove('listening');
+                updateVoiceStatus('Voice recognition stopped');
+            }
+        }
+
+        function toggleListening() {
+            if (isListening) {
+                stopListening();
+            } else {
+                startListening();
+            }
+        }
+
+        // Process voice commands
+        function processVoiceCommand(command) {
+            console.log('Processing voice command:', command);
+            document.getElementById('voiceCommandDisplay').textContent = `"${command}"`;
+
+            if (isDataEntryMode) {
+                processDataEntryCommand(command);
+            } else {
+                processRowSelectionCommand(command);
+            }
+        }
+
+        // Process row selection commands
+        function processRowSelectionCommand(command) {
+            const rowMappings = {
+                'mobility': 'mobility', 'plaque': 'plaque', 'calculus': 'calculus',
+                'pocket': 'pocket', 'recession': 'recession', 'bleeding': 'bleeding',
+                'infection': 'infection', 'tissue': 'keratinized-tissue'
+            };
+
+            if (command.includes('enable')) {
+                const enabledRows = [];
+                Object.keys(rowMappings).forEach(rowName => {
+                    if (command.includes(rowName)) {
+                        if (!selectedRows.has(rowMappings[rowName])) {
+                            selectRow(rowMappings[rowName]);
+                            enabledRows.push(rowName);
+                        }
+                    }
+                });
+                if (enabledRows.length > 0) {
+                    updateVoiceStatus(`✅ Enabled: ${enabledRows.join(', ')}`);
+                }
+            }
+            else if (command.includes('disable')) {
+                const disabledRows = [];
+                Object.keys(rowMappings).forEach(rowName => {
+                    if (command.includes(rowName)) {
+                        if (selectedRows.has(rowMappings[rowName])) {
+                            deselectRow(rowMappings[rowName]);
+                            disabledRows.push(rowName);
+                        }
+                    }
+                });
+                if (disabledRows.length > 0) {
+                    updateVoiceStatus(`❌ Disabled: ${disabledRows.join(', ')}`);
+                }
+            }
+            else if (command.includes('clear')) {
+                clearSelections();
+            }
+        }
+
+        // Process data entry commands
+        function processDataEntryCommand(command) {
+            // Handle "what tooth" query
+            if (command.includes('what tooth') || command.includes('what column') || command.includes('where am i')) {
+                speakCurrentPosition();
+                return;
+            }
+
+            const values = parseDataEntryCommand(command);
+            if (values.length > 0) {
+                const appliedValues = applyDataToCurrentColumn(values);
+                speakColumnValuesOnly(); // Read back just the values in order
+                moveToNextColumn();
+            }
+        }
+
+        // Parse data entry command - FIXED FOR "NUMBER" RECOGNITION ERROR
+        function parseDataEntryCommand(command) {
+            console.log('=== PARSING COMMAND ===');
+            console.log('Original command:', command);
+
+            // Pre-process to fix common speech recognition errors
+            command = command.toLowerCase().trim();
+
+            // Fix "number X" → "no X" (common error)
+            command = command.replace(/number\s*(\d+)/g, 'no $1');
+            console.log('After number fix:', command);
+
+            // Fix "no twenty" → "no 20", "no thirty" → "no 30", etc.
+            command = command.replace(/twenty/g, '20');
+            command = command.replace(/thirty/g, '30');
+
+            const values = [];
+            let parts = command.split(/[,\s]+/).filter(part => part.length > 0);
+            console.log('Split parts:', parts);
+
+            // Fix speech recognition errors
+            parts = parts.map(part => {
+                const original = part;
+                part = part.toLowerCase().trim();
+
+                if (part === 'to' || part === 'too' || part === 'two') {
+                    console.log(`Fixed "${original}" → "2"`);
+                    return '2';
+                }
+                if (part === 'for' || part === 'four') {
+                    console.log(`Fixed "${original}" → "4"`);
+                    return '4';
+                }
+                if (part === 'won' || part === 'one') {
+                    console.log(`Fixed "${original}" → "1"`);
+                    return '1';
+                }
+                if (part === 'three') return '3';
+                if (part === 'five') return '5';
+                if (part === 'six') return '6';
+                if (part === 'seven') return '7';
+                if (part === 'eight' || part === 'ate') {
+                    console.log(`Fixed "${original}" → "8"`);
+                    return '8';
+                }
+                if (part === 'nine') return '9';
+                if (part === 'zero' || part === 'oh') {
+                    console.log(`Fixed "${original}" → "0"`);
+                    return '0';
+                }
+
+                // Handle multi-digit numbers that might be heard as words
+                if (part === 'ten') return '10';
+                if (part === 'eleven') return '11';
+                if (part === 'twelve') return '12';
+                if (part === 'thirteen') return '13';
+                if (part === 'fourteen') return '14';
+                if (part === 'fifteen') return '15';
+                if (part === 'sixteen') return '16';
+                if (part === 'seventeen') return '17';
+                if (part === 'eighteen') return '18';
+                if (part === 'nineteen') return '19';
+                if (part === 'twenty') return '20';
+
+                return part;
+            });
+
+            console.log('Fixed parts:', parts);
+
+            parts.forEach((part, index) => {
+                console.log(`Processing part ${index}: "${part}"`);
+
+                if (part === 'yes' || part === 'y') {
+                    values.push(true);
+                    console.log(`→ Added boolean: true`);
+                } else if (part === 'no' || part === 'n' || part === 'know') {
+                    values.push(false);
+                    console.log(`→ Added boolean: false`);
+                } else if (/^\d+$/.test(part)) { // Accept multi-digit numbers
+                    const num = parseInt(part);
+                    if (num >= 0 && num <= 20) { // Valid range for dental measurements
+                        values.push(num);
+                        console.log(`→ Added number: ${num}`);
+                    } else {
+                        console.log(`→ Ignored out-of-range number: ${num}`);
+                    }
+                } else {
+                    console.log(`→ Ignored: "${part}"`);
+                }
+            });
+
+            console.log('Final parsed values:', values);
+            return values;
+        }
+
+        // Apply data to current column - FIXED TYPE CONVERSION
+        function applyDataToCurrentColumn(values) {
+            const selectedRowsArray = Array.from(selectedRows);
+            const currentTooth = teethNumbers[currentToothIndex];
+            const currentPosition = positions[currentColumnIndex % 3];
+
+            console.log('=== APPLYING DATA DEBUG ===');
+            console.log('Parsed values:', values);
+            console.log('Selected rows in order:', selectedRowsArray);
+            console.log('Current position:', currentTooth, currentPosition);
+
+            selectedRowsArray.forEach((rowType, index) => {
+                if (index < values.length) {
+                    const row = rows.find(r => r.type === rowType);
+                    let value = values[index];
+
+                    console.log(`Processing index ${index}: value=${value} (${typeof value}) for ${row.label} (${row.inputType})`);
+
+                    // FIXED: Don't convert boolean to number for number inputs when we already have the right type
+                    if (row.inputType === 'number') {
+                        // If we got a boolean, convert it
+                        if (typeof value === 'boolean') {
+                            value = value ? 1 : 0;
+                            console.log(`Converted boolean ${values[index]} to number ${value}`);
+                        }
+                        // If we got a number, use it as-is
+                        else if (typeof value === 'number') {
+                            console.log(`Using number value as-is: ${value}`);
+                        }
+                    }
+
+                    // For checkbox inputs, make sure we have a boolean
+                    if (row.inputType === 'checkbox' && typeof value !== 'boolean') {
+                        console.warn(`Expected boolean for checkbox ${row.label}, got ${typeof value}: ${value}`);
+                        return; // Skip this value
+                    }
+
+                    console.log(`Final value to set: ${value} (${typeof value})`);
+                    setInputValue(currentTooth, rowType, currentPosition, value, row.inputType);
+                }
+            });
+
+            return selectedRowsArray.map((rowType, index) => {
+                const row = rows.find(r => r.type === rowType);
+                return { label: row.label, value: values[index], inputType: row.inputType };
+            });
+        }
+
+        // Set input value
+        function setInputValue(tooth, rowType, position, value, inputType) {
+            const toothIndex = teethNumbers.indexOf(tooth);
+            const positionIndex = positions.indexOf(position);
+            const rowIndex = rows.findIndex(r => r.type === rowType);
+
+            const tbody = document.getElementById('chartBody');
+            const row = tbody.children[rowIndex];
+            const cellIndex = 1 + (toothIndex * 3) + positionIndex;
+            const cell = row.children[cellIndex];
+            const input = cell?.querySelector('input');
+
+            if (input) {
+                if (inputType === 'checkbox') {
+                    input.checked = value;
+                } else {
+                    input.value = value;
+                }
+
+                // Visual feedback
+                cell.style.background = '#d4edda';
+                setTimeout(() => { cell.style.background = ''; }, 1000);
+            }
+        }
+
+        // Read back just the values in the same order as selected rows - FIXED TTS
+        function speakColumnValuesOnly() {
+            if (!window.speechSynthesis) return;
+
+            const tooth = teethNumbers[currentToothIndex];
+            const position = positions[currentColumnIndex % 3];
+            const selectedRowsArray = Array.from(selectedRows);
+
+            console.log('=== SPEAKING BACK VALUES ===');
+            console.log('Selected rows:', selectedRowsArray);
+
+            // Get the actual current values from the form inputs in order
+            const actualValues = [];
+            selectedRowsArray.forEach((rowType, index) => {
+                const row = rows.find(r => r.type === rowType);
+                const currentValue = getCurrentInputValue(tooth, rowType, position);
+
+                console.log(`Row ${index} (${rowType}): currentValue=${currentValue}, inputType=${row.inputType}`);
+
+                if (row.inputType === 'checkbox') {
+                    const speechValue = currentValue ? 'yes' : 'no';
+                    actualValues.push(speechValue);
+                    console.log(`Checkbox ${rowType}: ${currentValue} → "${speechValue}"`);
+                } else {
+                    actualValues.push(currentValue.toString());
+                    console.log(`Number ${rowType}: ${currentValue} → "${currentValue}"`);
+                }
+            });
+
+            console.log('Values to speak:', actualValues);
+
+            if (actualValues.length === 0) return;
+
+            // Add pauses between words to prevent TTS confusion
+            const message = actualValues.join(', ');  // Use commas for clearer separation
+
+            console.log('Final speech message:', message);
+
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.rate = 0.8;  // Slower for clarity
+            utterance.pitch = 1.0;
+            utterance.volume = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Get current input value from the form
+        function getCurrentInputValue(tooth, rowType, position) {
+            const toothIndex = teethNumbers.indexOf(tooth);
+            const positionIndex = positions.indexOf(position);
+            const rowIndex = rows.findIndex(r => r.type === rowType);
+
+            const tbody = document.getElementById('chartBody');
+            const row = tbody.children[rowIndex];
+            const cellIndex = 1 + (toothIndex * 3) + positionIndex;
+            const cell = row.children[cellIndex];
+            const input = cell?.querySelector('input');
+
+            if (input) {
+                if (input.type === 'checkbox') {
+                    return input.checked;
+                } else {
+                    return parseInt(input.value) || 0;
+                }
+            }
+            return null;
+        }
+
+        // Speak current position when asked
+        function speakCurrentPosition() {
+            if (!window.speechSynthesis) return;
+
+            const tooth = teethNumbers[currentToothIndex];
+            const position = positions[currentColumnIndex % 3];
+            const selectedRowsArray = Array.from(selectedRows);
+
+            let message = `Currently on tooth ${tooth}, position ${position.toUpperCase()}. Selected rows: ${selectedRowsArray.join(', ')}`;
+
+            console.log('Speaking position:', message);
+            updateVoiceStatus(`📍 ${message}`);
+
+            const utterance = new SpeechSynthesisUtterance(message);
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Move to next column
+        function moveToNextColumn() {
+            removeColumnHighlight();
+            currentColumnIndex++;
+
+            if (currentColumnIndex >= teethNumbers.length * positions.length) {
+                completeDataEntry();
+                return;
+            }
+
+            currentToothIndex = Math.floor(currentColumnIndex / 3);
+            highlightCurrentColumn();
+
+            const tooth = teethNumbers[currentToothIndex];
+            const position = positions[currentColumnIndex % 3];
+            updateVoiceStatus(`📍 Column ${tooth}-${position.toUpperCase()}: Ready for next values`);
+        }
+
+        // Highlight functions
+        function highlightCurrentColumn() {
+            const tooth = teethNumbers[currentToothIndex];
+            const position = positions[currentColumnIndex % 3];
+            const toothIndex = teethNumbers.indexOf(tooth);
+            const positionIndex = positions.indexOf(position);
+
+            selectedRows.forEach(rowType => {
+                const rowIndex = rows.findIndex(r => r.type === rowType);
+                const tbody = document.getElementById('chartBody');
+                const row = tbody.children[rowIndex];
+                const cellIndex = 1 + (toothIndex * 3) + positionIndex;
+                const cell = row.children[cellIndex];
+                if (cell) cell.classList.add('column-highlight');
+            });
+        }
+
+        function removeColumnHighlight() {
+            document.querySelectorAll('.column-highlight').forEach(cell => {
+                cell.classList.remove('column-highlight');
+            });
+        }
+
+        // Data entry mode functions
+        function startDataEntry() {
+            if (selectedRows.size === 0) {
+                updateVoiceStatus('❌ Please select rows first');
+                return;
+            }
+
+            isDataEntryMode = true;
+            currentColumnIndex = 0;
+            currentToothIndex = 0;
+
+            document.getElementById('dataEntryBtn').textContent = '🛑 Stop Data Entry';
+            document.getElementById('dataEntryBtn').classList.add('data-entry');
+
+            highlightCurrentColumn();
+            updateVoiceStatus('📍 Data Entry Mode: Column 18-DB ready');
+        }
+
+        function completeDataEntry() {
+            isDataEntryMode = false;
+            removeColumnHighlight();
+
+            document.getElementById('dataEntryBtn').textContent = '📝 Start Data Entry';
+            document.getElementById('dataEntryBtn').classList.remove('data-entry');
+
+            updateVoiceStatus('🎉 Data entry complete!');
+            currentColumnIndex = 0;
+            currentToothIndex = 0;
+        }
+
+        function toggleDataEntry() {
+            if (isDataEntryMode) {
+                completeDataEntry();
+            } else {
+                startDataEntry();
+            }
+        }
+
+        // Row selection functions
+        function selectRow(rowType) {
+            const row = document.querySelector(`.${rowType}-row`);
+            if (row) {
+                row.classList.add('row-selected');
+                selectedRows.add(rowType);
+            }
+        }
+
+        function deselectRow(rowType) {
+            const row = document.querySelector(`.${rowType}-row`);
+            if (row) {
+                row.classList.remove('row-selected');
+                selectedRows.delete(rowType);
+            }
+        }
+
+        function clearSelections() {
+            selectedRows.forEach(rowType => {
+                const row = document.querySelector(`.${rowType}-row`);
+                if (row) row.classList.remove('row-selected');
+            });
+            selectedRows.clear();
+            removeColumnHighlight();
+            updateVoiceStatus('All selections cleared');
+            if (isDataEntryMode) completeDataEntry();
+        }
+
+        function toggleRowSelection(rowType) {
+            if (selectedRows.has(rowType)) {
+                deselectRow(rowType);
+            } else {
+                selectRow(rowType);
+            }
+        }
+
+        // Utility functions
+        function updateVoiceStatus(message) {
+            document.getElementById('voiceStatus').textContent = message;
+        }
+
+        function resetForm() {
+            document.getElementById('dentalForm').reset();
+            clearSelections();
+            updateVoiceStatus('Form reset successfully');
+        }
+
+        // Generate Chart
+        function generateChart() {
+            const chartBody = document.getElementById('chartBody');
+
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = `${row.type}-row`;
+
+                const labelTd = document.createElement('td');
+                labelTd.className = 'row-label';
+                labelTd.textContent = row.label;
+                labelTd.onclick = () => toggleRowSelection(row.type);
+                tr.appendChild(labelTd);
+
+                teethNumbers.forEach(tooth => {
+                    positions.forEach(position => {
+                        const td = document.createElement('td');
+                        const input = document.createElement('input');
+
+                        if (row.inputType === 'checkbox') {
+                            input.type = 'checkbox';
+                        } else {
+                            input.type = 'number';
+                            input.min = '0';
+                            input.max = '20';
+                            input.value = '0';
+                        }
+
+                        td.appendChild(input);
+                        tr.appendChild(td);
+                    });
+                });
+
+                chartBody.appendChild(tr);
+            });
+        }
+
+        // Event Listeners
+        document.getElementById('enableMicBtn').addEventListener('click', enableMic);
+        document.getElementById('voiceBtn').addEventListener('click', toggleListening);
+        document.getElementById('dataEntryBtn').addEventListener('click', toggleDataEntry);
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            clearSelections();
+        });
+
+        document.getElementById('dentalForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('🎉 Dental examination form saved successfully!');
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            generateChart();
+            document.getElementById('examDate').value = new Date().toISOString().split('T')[0];
+
+            // Proactive hint if running from file:// or other insecure context
+            if (!window.isSecureContext) {
+                updateVoiceStatus('⚠️ Chrome blocks microphone on file://. Serve this page via http://localhost or HTTPS, then click "Enable Microphone".');
+            }
+
+            // Hint if speech recognition is unavailable
+            if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+                console.warn('Speech recognition not supported in this browser');
+            }
+
+            // (Mic selector removed)
+        });
+    </script>
+</body>
+</html>
