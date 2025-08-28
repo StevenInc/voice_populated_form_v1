@@ -453,6 +453,7 @@
         let isListening = false;
         let recognition = null;
         let microphoneEnabled = false;
+        let microphoneStream = null; // Store the microphone stream
         let selectedRows = new Set();
         let isDataEntryMode = false;
         let currentColumnIndex = 0;
@@ -480,7 +481,7 @@
         ];
 
         // Application version (increment on each code update)
-        const APP_VERSION = 'v1.25.0';
+        const APP_VERSION = 'v1.27.0';
 
         // Grace window to collect multi-part utterances before validating (ms)
         const DATA_ENTRY_GRACE_MS = 1000;
@@ -488,7 +489,7 @@
         // (Mic selector removed)
 
         // Enable Microphone Function (with secure-context and friendly error handling)
-        function enableMic() {
+        async function enableMic() {
             console.log('enableMic() called');
 
             // Chrome blocks mic on insecure contexts (e.g., file://). Allow on HTTPS or localhost.
@@ -502,6 +503,27 @@
                 return;
             }
 
+            // Check if we already have microphone permission
+            try {
+                const permissionStatus = await navigator.permissions.query({ name: 'microphone' });
+                console.log('Current microphone permission:', permissionStatus.state);
+
+                if (permissionStatus.state === 'granted') {
+                    // We already have permission, just enable the microphone
+                    microphoneEnabled = true;
+                    updateUIForEnabledMicrophone();
+                    updateVoiceStatus('✅ Microphone already enabled! Starting voice recognition...');
+                    initVoiceRecognition();
+                    return;
+                } else if (permissionStatus.state === 'denied') {
+                    updateVoiceStatus('❌ Microphone permission denied. Please allow microphone access in your browser settings and refresh the page.');
+                    return;
+                }
+                // If state is 'prompt', we need to request permission
+            } catch (error) {
+                console.log('Permission query not supported, proceeding with getUserMedia');
+            }
+
             updateVoiceStatus('🔐 Requesting microphone access...');
 
             // If a permission prompt is pending, provide a helpful nudge
@@ -513,23 +535,10 @@
                 .then(stream => {
                     console.log('Microphone access granted');
                     microphoneEnabled = true;
+                    microphoneStream = stream; // Store the stream for reuse
                     clearTimeout(permissionNudgeTimer);
 
-                    // Stop the stream since we only needed it for permission
-                    stream.getTracks().forEach(track => track.stop());
-
-                    // Update UI
-                    const enableBtn = document.getElementById('enableMicBtn');
-                    const voiceBtn = document.getElementById('voiceBtn');
-                    const dataEntryBtn = document.getElementById('dataEntryBtn');
-
-                    enableBtn.textContent = '✅ Microphone Enabled';
-                    enableBtn.classList.add('enabled');
-                    enableBtn.disabled = true;
-
-                    voiceBtn.disabled = false;
-                    dataEntryBtn.disabled = false;
-
+                    updateUIForEnabledMicrophone();
                     updateVoiceStatus('✅ Microphone enabled! Now you can start voice recognition.');
                     initVoiceRecognition();
                 })
@@ -565,6 +574,78 @@
                 });
         }
 
+        // Helper function to update UI when microphone is enabled
+        function updateUIForEnabledMicrophone() {
+            const enableBtn = document.getElementById('enableMicBtn');
+            const voiceBtn = document.getElementById('voiceBtn');
+            const dataEntryBtn = document.getElementById('dataEntryBtn');
+
+            enableBtn.textContent = '✅ Microphone Enabled';
+            enableBtn.classList.add('enabled');
+            enableBtn.disabled = true;
+
+            voiceBtn.disabled = false;
+            dataEntryBtn.disabled = false;
+        }
+
+        // Clean up microphone stream
+        function cleanupMicrophoneStream() {
+            if (microphoneStream) {
+                microphoneStream.getTracks().forEach(track => track.stop());
+                microphoneStream = null;
+            }
+        }
+
+        // Check microphone permission on page load
+        async function checkMicrophonePermissionOnLoad() {
+            if (!window.isSecureContext) return;
+
+            try {
+                const permissionStatus = await navigator.permissions.query({ name: 'microphone' });
+                if (permissionStatus.state === 'granted') {
+                    // Microphone is already enabled, get a fresh stream and update UI
+                    try {
+                        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        microphoneStream = stream;
+                        microphoneEnabled = true;
+                        updateUIForEnabledMicrophone();
+                        updateVoiceStatus('✅ Microphone already enabled! You can start voice recognition.');
+                        initVoiceRecognition();
+                    } catch (error) {
+                        console.error('Failed to get microphone stream:', error);
+                        updateVoiceStatus('❌ Failed to access microphone. Please try enabling again.');
+                    }
+                }
+
+                // Listen for permission changes
+                permissionStatus.addEventListener('change', async () => {
+                    if (permissionStatus.state === 'granted') {
+                        try {
+                            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                            microphoneStream = stream;
+                            microphoneEnabled = true;
+                            updateUIForEnabledMicrophone();
+                            updateVoiceStatus('✅ Microphone permission granted! You can start voice recognition.');
+                            initVoiceRecognition();
+                        } catch (error) {
+                            console.error('Failed to get microphone stream after permission change:', error);
+                            updateVoiceStatus('❌ Failed to access microphone after permission change.');
+                        }
+                    } else if (permissionStatus.state === 'denied') {
+                        // Clean up existing stream
+                        if (microphoneStream) {
+                            microphoneStream.getTracks().forEach(track => track.stop());
+                            microphoneStream = null;
+                        }
+                        microphoneEnabled = false;
+                        updateVoiceStatus('❌ Microphone permission denied. Please allow microphone access in your browser settings.');
+                    }
+                });
+            } catch (error) {
+                console.log('Permission query not supported on page load');
+            }
+        }
+
         // Initialize Speech Recognition
         function initVoiceRecognition() {
             if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
@@ -572,6 +653,12 @@
                 recognition.continuous = false;
                 recognition.interimResults = false;
                 recognition.lang = 'en-US';
+
+                // Set audio source to use the microphone we already have permission for
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    // This helps ensure the speech recognition uses the same audio source
+                    recognition.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
 
                 recognition.onresult = function(event) {
                     console.log('[STT]A onresult', event);
@@ -1434,10 +1521,16 @@
                 updateVoiceStatus('⚠️ Chrome blocks microphone on file://. Serve this page via http://localhost or HTTPS, then click "Enable Microphone".');
             }
 
+            // Check if microphone is already enabled on page load
+            checkMicrophonePermissionOnLoad();
+
             // Hint if speech recognition is unavailable
             if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
                 console.warn('Speech recognition not supported in this browser');
             }
+
+            // Clean up microphone stream when page is unloaded
+            window.addEventListener('beforeunload', cleanupMicrophoneStream);
 
             // (Mic selector removed)
         });
